@@ -98,6 +98,7 @@ funo/
 │   ├── test/
 │   │   ├── sync_service_test.dart
 │   │   ├── leaderboard_logic_test.dart
+│   │   ├── car_viewer_test.dart
 │   │   └── e2e_offline_sync_test.dart
 │   └── android/ · ios/ · web/    # proyectos de cada plataforma
 ├── blender/                      # scripts que generan el modelo 3D
@@ -257,7 +258,6 @@ definidos en `backend/migrations/0002_catalog.sql` y copiados en `mobile/lib/dat
   delante de las locales.
 - **Vueltas rechazadas** se muestran en la clasificación con su motivo, pero no puntúan.
 - **`GET /health`** se añadió para comprobar que la API está levantada.
-- **Imagen fija del coche:** si el `.glb` no está en el paquete se muestra
-  `assets/images/car_fallback.png`. Un fallo dentro del visor web (WebView) no se puede
-  detectar desde Flutter; en ese caso el visor queda vacío, pero se pueden seguir
-  registrando vueltas.
+- **Imagen fija del coche:** se muestra `assets/images/car_fallback.png` si el `.glb` no
+  está en el paquete o si el visor web (WebView) avisa de que no pudo cargarlo. El aviso
+  llega por un canal de JavaScript (`CarStatus`, en `ui/car_viewer.dart`).
