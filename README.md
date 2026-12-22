@@ -1,4 +1,4 @@
-# Funo: tiempos de vuelta offline-first
+# Fórmula Uno: tiempos de vuelta offline-first
 
 Proyecto didáctico: un juego de tiempos de carrera estilo Fórmula 1 con pilotos,
 equipos y circuitos **ficticios**.

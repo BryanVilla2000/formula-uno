@@ -2,7 +2,7 @@
     <!-- Sincronizar con el backend y servir el modelo 3D al visor (WebView). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="Funo"
+        android:label="Fórmula Uno"
         android:networkSecurityConfig="@xml/network_security_config"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

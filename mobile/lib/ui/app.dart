@@ -27,7 +27,7 @@ class _FunoAppState extends State<FunoApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Funo',
+      title: 'Fórmula Uno',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFC8102E)),
