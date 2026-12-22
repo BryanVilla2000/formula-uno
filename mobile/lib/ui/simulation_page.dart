@@ -73,12 +73,6 @@ class SimulationPage extends StatelessWidget {
               label: const Text('Iniciar / Registrar vuelta'),
             ),
             const SizedBox(height: 12),
-            if (c.lastLapMs != null && !c.running)
-              Text(
-                'Vuelta guardada en el teléfono: ${formatLap(c.lastLapMs!)} '
-                '(pendiente de sincronizar).',
-                textAlign: TextAlign.center,
-              ),
             if (c.error != null)
               Text(
                 c.error!,

@@ -43,6 +43,91 @@ cortó la red o se perdió la respuesta) devuelve `duplicate`, nunca crea filas 
 de consultar y menos 5 s de margen). El móvil la guarda junto con la tabla, en la misma
 transacción, y la envía como `updated_after` la próxima vez; así no depende de su reloj.
 
+### Diagrama de secuencia: sincronización (BCM)
+
+Participantes según Borde, Control y Modelo:
+
+| Tipo | App móvil | Backend |
+|---|---|---|
+| **Borde** | `LeaderboardPage`, `ApiClient` | `presentation/` |
+| **Control** | `LeaderboardController`, `SyncService` | `RaceService` |
+| **Modelo** | `LapStore`, `LocalLap` | `RaceRepository`, `Lap` |
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    box rgb(255,243,224) App móvil
+        participant P as «borde»<br/>LeaderboardPage
+        participant C as «control»<br/>LeaderboardController
+        participant S as «control»<br/>SyncService
+        participant M as «modelo»<br/>LapStore (SQLite)
+        participant A as «borde»<br/>ApiClient
+    end
+    box rgb(227,242,253) Backend
+        participant H as «borde»<br/>presentation (handlers)
+        participant R as «control»<br/>RaceService
+        participant D as «modelo»<br/>RaceRepository (PostgreSQL)
+    end
+
+    U->>P: pulsa Sincronizar
+    P->>+C: sync()
+    C->>+S: sync()
+    S->>+M: pendingLaps()
+    M-->>-S: List<LocalLap>
+
+    alt hay conexión
+        loop por cada lote de hasta 500 vueltas
+            S->>+A: syncBatch(lote)
+            A->>+H: POST /sync/batch
+            H->>+R: sync_batch(laps)
+            loop por cada vuelta
+                R->>R: valida lap_ms > 40000
+                R->>+D: driver_exists(), track_exists()
+                D-->>-R: bool
+                opt cumple las reglas
+                    R->>+D: insert_if_absent(lap)
+                    D-->>-R: nueva o ya existente
+                end
+            end
+            R-->>-H: Vec<BatchItemResult>
+            H-->>-A: 200 {results}
+            A-->>-S: List<BatchResult>
+            S->>+M: applyBatchResults(results)
+            M-->>-S: synced o rejected
+        end
+        loop por cada circuito
+            S->>+M: serverTime(trackId)
+            M-->>-S: updated_after
+            S->>+A: fetchLeaderboard(trackId, updated_after)
+            A->>+H: GET /leaderboard
+            H->>+R: leaderboard(track_id, updated_after)
+            R->>+D: has_laps_received_after(), laps_for_track()
+            D-->>-R: vueltas
+            R->>R: build_standings()
+            R-->>-H: Leaderboard
+            H-->>-A: 200 {entries, server_time}
+            A-->>-S: LeaderboardSnapshot
+            S->>+M: saveLeaderboard(snapshot, syncedAt)
+            M-->>-S: guardado en una transacción
+        end
+    else falla la red o el servidor
+        A--xS: ApiException
+        Note over S,M: lo no confirmado sigue pending
+    end
+
+    S-->>-C: SyncReport
+    C->>+M: refresh(): cachedStandings(), lapsForTrack()
+    M-->>-C: clasificación y vueltas locales
+    C-->>-P: notifyListeners()
+    P-->>U: muestra tabla y mensaje
+```
+
+El borde nunca accede a la base de datos y el modelo nunca llama al borde: siempre media un
+control. `ApiClient` y `presentation/` se comunican entre sí porque son los bordes de dos
+sistemas distintos unidos por HTTP. Única excepción: las pantallas leen directamente el
+catálogo fijo (`data/catalog.dart`) para mostrar los nombres.
+
 ### Árbol de carpetas
 
 ```text
