@@ -41,6 +41,72 @@ cortó la red o se perdió la respuesta) devuelve `duplicate`, nunca crea filas 
 de consultar y menos 5 s de margen). El móvil la guarda junto con la tabla, en la misma
 transacción, y la envía como `updated_after` la próxima vez; así no depende de su reloj.
 
+### Árbol de carpetas
+
+```text
+funo/
+├── Cargo.toml                    # workspace de Rust (miembro: backend)
+├── docker-compose.yml            # API + PostgreSQL
+├── backend/
+│   ├── Cargo.toml
+│   ├── Dockerfile
+│   ├── migrations/
+│   │   ├── 0001_schema.sql       # tablas
+│   │   └── 0002_catalog.sql      # 12 pilotos y 3 circuitos
+│   └── src/
+│       ├── main.rs               # solo conecta las capas
+│       ├── presentation/         # CAPA 1: HTTP ⇄ dominio (axum)
+│       │   ├── mod.rs            # rutas y handlers
+│       │   ├── dto.rs            # JSON de entrada y salida
+│       │   └── error.rs          # DomainError → código HTTP
+│       ├── business/             # CAPA 2: reglas (sin axum ni sqlx)
+│       │   ├── mod.rs            # constantes de las reglas
+│       │   ├── model.rs          # Lap y demás tipos del dominio
+│       │   ├── service.rs        # RaceService: casos de uso
+│       │   ├── ranking.rs        # mejor vuelta, empates y puntos
+│       │   ├── repository.rs     # trait RaceRepository
+│       │   ├── error.rs          # DomainError
+│       │   └── tests.rs          # pruebas con repositorio en memoria
+│       └── persistence/          # CAPA 3: PostgreSQL (sqlx)
+│           └── mod.rs            # PgRaceRepository
+├── mobile/
+│   ├── pubspec.yaml
+│   ├── assets/
+│   │   ├── models/car.glb        # monoplaza 3D
+│   │   └── images/car_fallback.png
+│   ├── lib/
+│   │   ├── main.dart             # solo conecta las piezas
+│   │   ├── config.dart           # API_URL
+│   │   ├── ui/                   # pantallas y widgets (sin SQL ni HTTP)
+│   │   │   ├── app.dart
+│   │   │   ├── simulation_page.dart
+│   │   │   ├── leaderboard_page.dart
+│   │   │   ├── car_viewer.dart
+│   │   │   └── format.dart
+│   │   ├── logic/                # simulación, clasificación y sincronización
+│   │   │   ├── models.dart
+│   │   │   ├── lap_simulator.dart
+│   │   │   ├── simulation_controller.dart
+│   │   │   ├── leaderboard_controller.dart
+│   │   │   ├── leaderboard_merger.dart
+│   │   │   └── sync_service.dart
+│   │   └── data/                 # acceso a datos
+│   │       ├── local_database.dart  # esquema SQLite
+│   │       ├── lap_store.dart       # único sitio con consultas SQL
+│   │       ├── api_client.dart      # único sitio con HTTP
+│   │       └── catalog.dart         # pilotos y circuitos
+│   ├── test/
+│   │   ├── sync_service_test.dart
+│   │   ├── leaderboard_logic_test.dart
+│   │   └── e2e_offline_sync_test.dart
+│   └── android/ · ios/ · web/    # proyectos de cada plataforma
+├── blender/                      # scripts que generan el modelo 3D
+│   ├── build_car.py
+│   └── render_fallback.py
+└── scripts/
+    └── smoke_test.sh             # prueba de todos los endpoints
+```
+
 ## Arrancar
 
 Requisitos: Docker (con Compose), Rust 1.85+ y Flutter 3.47+ (probado con 3.50.3).
