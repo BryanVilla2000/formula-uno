@@ -8,6 +8,7 @@ Didactic offline-first F1 lap-timing game. The full spec is `prompt.md` (Spanish
 
 - `backend/` — Rust API (workspace member `funo-backend`): axum + sqlx/PostgreSQL.
 - `mobile/` — Flutter app (`funo_mobile`), sqflite + http + model_viewer_plus.
+- `scripts/` — `smoke_test.sh` (API checks) and `serve_web.py` (serves the web build to a phone).
 - `blender/` — headless Blender scripts that generate `mobile/assets/models/car.glb` and the fallback image.
 
 ## Commands
@@ -22,6 +23,8 @@ docker compose up --build                       # API on :8080 + PostgreSQL
 cd mobile && flutter analyze && flutter test    # Flutter SDK lives in ~/development/flutter/bin
 flutter test test/sync_service_test.dart --plain-name 'fallo de red'
 
+cd mobile && flutter build web --release --no-web-resources-cdn   # then, from the root: ./scripts/serve_web.py (:8090)
+
 blender --background --factory-startup --python blender/build_car.py -- mobile/assets/models/car.glb
 ```
 
@@ -35,5 +38,7 @@ Backend dependencies point one way: `presentation → business ← persistence`;
 Idempotency is the core invariant: the phone generates the lap UUID; the server inserts with `ON CONFLICT DO NOTHING` and compares the existing row (`Lap::same_data_as`) to answer duplicate (200) vs conflict (409). Timestamps are truncated to microseconds in the domain so resends compare equal.
 
 Mobile layers: `ui/` (widgets, no SQL/HTTP) → `logic/` (ChangeNotifier controllers, `SyncService`, `mergeLeaderboard`) → `data/` (`LapStore` is the only SQL, `ApiClient` the only HTTP). The leaderboard always reads SQLite; `SyncService` sends pending laps in chunks of 500, then stores each track's leaderboard and `server_time` in one transaction.
+
+The web build is an extra outside the spec, for viewing the app in iPhone Safari over plain HTTP. `main.dart` picks `databaseFactoryFfiWebNoWebWorker` there (needs `mobile/web/sqlite3.wasm`), and `serve_web.py` proxies the API paths so the page and API share an origin; a new endpoint must be added to its `API_PATHS`.
 
 The catalog IDs (`drv-01`…`drv-12`, `trk-costa`/`trk-sierra`/`trk-bahia`) are duplicated in `backend/migrations/0002_catalog.sql` and `mobile/lib/data/catalog.dart`; change both together.

@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'config.dart';
 import 'data/api_client.dart';
@@ -20,10 +22,14 @@ const carModelAsset = 'assets/models/car.glb';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final db = await LocalDatabase.open(
-    databaseFactory,
-    p.join(await getDatabasesPath(), 'funo.db'),
-  );
+  // En el navegador SQLite es WebAssembly y guarda en IndexedDB. Va sin worker
+  // para no depender de funciones que Safari limita en HTTP sin cifrar.
+  final db = kIsWeb
+      ? await LocalDatabase.open(databaseFactoryFfiWebNoWebWorker, 'funo.db')
+      : await LocalDatabase.open(
+          databaseFactory,
+          p.join(await getDatabasesPath(), 'funo.db'),
+        );
   final store = LapStore(db);
   final api = ApiClient(http.Client(), Uri.parse(apiUrl));
   final sync = SyncService(

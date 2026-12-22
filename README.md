@@ -11,7 +11,7 @@ equipos y circuitos **ficticios**.
 
 ```mermaid
 flowchart LR
-  subgraph Móvil["App Flutter (offline-first)"]
+  subgraph Movil["App Flutter (offline-first)"]
     UI["ui/<br/>pantallas y widgets"] --> Logic["logic/<br/>simulación, clasificación,<br/>sincronización"]
     Logic --> Data["data/<br/>LapStore (SQLite)<br/>ApiClient (HTTP)"]
     Data --> SQLite[("SQLite<br/>laps · leaderboard_cache · sync_state")]
@@ -32,6 +32,8 @@ lo implementa con PostgreSQL y `presentation` traduce entre JSON/HTTP y el domin
 **Móvil.** Toda vuelta se guarda primero en SQLite como `pending`, con un UUID generado
 en el teléfono. La clasificación se lee siempre de SQLite (última tabla descargada +
 vueltas locales marcadas como provisionales). Solo el botón **Sincronizar** usa la red.
+Los widgets no ejecutan SQL ni HTTP; lo único que toman de `data/` es el catálogo fijo. Los
+modelos comunes están en `logic/models.dart` y `data/` también los usa.
 
 **Idempotencia de extremo a extremo.** El UUID de cada vuelta es la clave primaria en
 PostgreSQL y la inserción es `ON CONFLICT DO NOTHING`. Reintentar un lote (porque se
@@ -105,7 +107,8 @@ funo/
 │   ├── build_car.py
 │   └── render_fallback.py
 └── scripts/
-    └── smoke_test.sh             # prueba de todos los endpoints
+    ├── smoke_test.sh             # prueba de todos los endpoints
+    └── serve_web.py              # sirve la versión web al teléfono
 ```
 
 ## Arrancar
@@ -116,7 +119,7 @@ Requisitos: Docker (con Compose), Rust 1.85+ y Flutter 3.47+ (probado con 3.50.3
 # API + PostgreSQL en http://localhost:8080 (aplica migraciones y catálogo al arrancar)
 docker compose up --build
 
-# Prueba de humo de todos los endpoints contra la API en marcha
+# Prueba de humo de todos los endpoints contra la API en marcha (guarda vueltas de prueba)
 ./scripts/smoke_test.sh
 ```
 
@@ -149,6 +152,32 @@ Uso: en **Simulación** elige piloto y circuito y pulsa **Iniciar / Registrar vu
 verás la tabla, la última sincronización y cuántas vueltas quedan pendientes; pulsa
 **Sincronizar** para enviarlas.
 
+### Ver la app en un iPhone sin Mac (Safari)
+
+Es un añadido al enunciado: la misma app compilada para navegador. SQLite funciona con
+WebAssembly y guarda en el almacenamiento de Safari.
+
+```bash
+docker compose up -d
+cd mobile && flutter build web --release --no-web-resources-cdn && cd ..
+./scripts/serve_web.py                                  # muestra la dirección que hay que abrir
+```
+
+El teléfono y el ordenador deben estar en la misma wifi. Si la página no carga, abre el
+puerto en el cortafuegos (`sudo ufw allow 8090/tcp`) o comparte internet desde el teléfono:
+muchas wifis públicas o de aula aíslan los dispositivos entre sí. `serve_web.py` reenvía las
+peticiones a la API, así que no hace falta CORS ni indicar `API_URL`.
+
+Limitaciones de la versión web:
+
+- La página se carga desde el ordenador. Si ya está abierta se pueden registrar vueltas sin
+  conexión, pero no se puede volver a abrir en modo avión; para eso hace falta la app instalada.
+- La imagen fija del coche solo aparece si el `.glb` falta, no si el visor falla al cargarlo.
+
+`mobile/web/sqlite3.wasm` es SQLite compilado para el navegador. Lo descarga
+`dart run sqflite_common_ffi_web:setup`; hay que repetirlo si se actualiza ese paquete (el
+otro archivo que crea, `sqflite_sw.js`, no se usa).
+
 ### Modelo 3D
 
 El modelo se genera con Blender y va dentro de la app (`mobile/assets/models/car.glb`),
@@ -180,6 +209,21 @@ que las vueltas están en `GET /leaderboard`. Sin la variable, `flutter test` la
 cd mobile && E2E_API_URL=http://localhost:8080 flutter test test/e2e_offline_sync_test.dart
 ```
 
+### Criterios de aceptación
+
+| Criterio | Estado |
+|---|---|
+| `cargo test` sin PostgreSQL y `clippy` sin avisos | Comprobado |
+| `business/` sin referencias a `axum` ni `sqlx` | Comprobado |
+| Docker Compose deja la API en el puerto 8080 | Comprobado |
+| Enviar dos veces el mismo lote no duplica | Comprobado con PostgreSQL |
+| `flutter analyze` y `flutter test` sin errores | Comprobado |
+| 3 vueltas en modo avión, cerrar, reabrir y verlas | Comprobado con la prueba de extremo a extremo; falta en un teléfono |
+| Al sincronizar quedan `synced` y salen en `GET /leaderboard` | Comprobado con la prueba de extremo a extremo; falta en un teléfono |
+
+La versión web se probó en Chrome con pantalla de móvil: registrar, recargar, sincronizar
+con la API apagada y con la API encendida.
+
 ## API
 
 Todos los errores tienen la forma `{ "error": { "code": "...", "message": "..." } }`.
@@ -200,7 +244,8 @@ curl -i -X POST localhost:8080/laps -H 'Content-Type: application/json' -d '{
 | Mismo `id` y mismos datos | `200` con la vuelta ya guardada |
 | Mismo `id` y datos distintos | `409` `id_conflict` |
 | Regla incumplida | `422` `lap_too_fast` / `unknown_driver` / `unknown_track` |
-| JSON mal formado | `400` / `422` `invalid_body` |
+| JSON mal formado o incompleto | `400` / `422` `invalid_body` |
+| Falta `Content-Type: application/json` | `415` `invalid_body` |
 
 ### `POST /sync/batch`
 

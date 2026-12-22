@@ -1,11 +1,11 @@
 {
-    "name": "funo_mobile",
-    "short_name": "funo_mobile",
+    "name": "Funo",
+    "short_name": "Funo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#C8102E",
+    "theme_color": "#C8102E",
+    "description": "Tiempos de vuelta offline-first",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
