@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug (desarrollo): se permite HTTP sin cifrar para hablar con el backend
+     local (10.0.2.2 en el emulador o la IP del ordenador). Este archivo
+     reemplaza al de src/main solo en el build debug. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
