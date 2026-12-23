@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 
@@ -32,9 +31,7 @@ class _CarViewerState extends State<CarViewer> {
   Widget build(BuildContext context) {
     if (!widget.modelAvailable || _failed) return const _Fallback();
     return ModelViewer(
-      // En web el visor pide el archivo por URL, y Flutter publica los recursos
-      // dentro de otra carpeta `assets/`.
-      src: kIsWeb ? 'assets/assets/models/car.glb' : 'assets/models/car.glb',
+      src: 'assets/models/car.glb',
       alt: 'Monoplaza de Fórmula 1 en 3D',
       autoRotate: true,
       cameraControls: true,

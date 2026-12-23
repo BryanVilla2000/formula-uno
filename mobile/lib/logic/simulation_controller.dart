@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
-import '../data/catalog.dart';
+import '../data/catalog.dart' as catalog;
 import '../data/lap_store.dart';
 import 'lap_simulator.dart';
 import 'models.dart';
@@ -22,14 +22,18 @@ class SimulationController extends ChangeNotifier {
   final VoidCallback? onLapRecorded;
   final _uuid = const Uuid();
 
-  String driverId = drivers.first.id;
-  String trackId = tracks.first.id;
+  String driverId = catalog.drivers.first.id;
+  String trackId = catalog.tracks.first.id;
   bool running = false;
   int displayedMs = 0;
   int? lastLapMs;
   String? error;
 
   Timer? _ticker;
+
+  /// La pantalla pide el catálogo aquí: el borde no lee el modelo directamente.
+  List<catalog.Driver> get drivers => catalog.drivers;
+  List<catalog.Track> get tracks => catalog.tracks;
 
   void selectDriver(String id) {
     driverId = id;

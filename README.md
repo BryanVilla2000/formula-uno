@@ -32,7 +32,7 @@ lo implementa con PostgreSQL y `presentation` traduce entre JSON/HTTP y el domin
 **Móvil.** Toda vuelta se guarda primero en SQLite como `pending`, con un UUID generado
 en el teléfono. La clasificación se lee siempre de SQLite (última tabla descargada +
 vueltas locales marcadas como provisionales). Solo el botón **Sincronizar** usa la red.
-Los widgets no ejecutan SQL ni HTTP; lo único que toman de `data/` es el catálogo fijo. Los
+Los widgets no ejecutan SQL ni HTTP: todo, también el catálogo, se lo piden a `logic/`. Los
 modelos comunes están en `logic/models.dart` y `data/` también los usa.
 
 **Idempotencia de extremo a extremo.** El UUID de cada vuelta es la clave primaria en
@@ -125,8 +125,7 @@ sequenceDiagram
 
 El borde nunca accede a la base de datos y el modelo nunca llama al borde: siempre media un
 control. `ApiClient` y `presentation/` se comunican entre sí porque son los bordes de dos
-sistemas distintos unidos por HTTP. Única excepción: las pantallas leen directamente el
-catálogo fijo (`data/catalog.dart`) para mostrar los nombres.
+sistemas distintos unidos por HTTP.
 
 ### Árbol de carpetas
 
@@ -187,13 +186,12 @@ funo/
 │   │   ├── leaderboard_logic_test.dart
 │   │   ├── car_viewer_test.dart
 │   │   └── e2e_offline_sync_test.dart
-│   └── android/ · ios/ · web/    # proyectos de cada plataforma
+│   └── android/ · ios/           # proyectos de cada plataforma
 ├── blender/                      # scripts que generan el modelo 3D
 │   ├── build_car.py
 │   └── render_fallback.py
 └── scripts/
-    ├── smoke_test.sh             # prueba de todos los endpoints
-    └── serve_web.py              # sirve la versión web al teléfono
+    └── smoke_test.sh             # prueba de todos los endpoints
 ```
 
 ## Arrancar
@@ -237,31 +235,22 @@ Uso: en **Simulación** elige piloto y circuito y pulsa **Iniciar / Registrar vu
 verás la tabla, la última sincronización y cuántas vueltas quedan pendientes; pulsa
 **Sincronizar** para enviarlas.
 
-### Ver la app en un iPhone sin Mac (Safari)
+### Instalar la app en un teléfono Android
 
-Es un añadido al enunciado: la misma app compilada para navegador. SQLite funciona con
-WebAssembly y guarda en el almacenamiento de Safari.
+Requiere el SDK de Android. La dirección de la API queda fija al compilar: usa la IP del
+ordenador en la red local (`hostname -I`) y vuelve a compilar si cambia.
 
 ```bash
-docker compose up -d
-cd mobile && flutter build web --release --no-web-resources-cdn && cd ..
-./scripts/serve_web.py                                  # muestra la dirección que hay que abrir
+cd mobile
+flutter build apk --profile --target-platform android-arm64,android-arm \
+    --dart-define=API_URL=http://IP_DEL_ORDENADOR:8080
+# resultado: mobile/build/app/outputs/flutter-apk/app-profile.apk
 ```
 
-El teléfono y el ordenador deben estar en la misma wifi. Si la página no carga, abre el
-puerto en el cortafuegos (`sudo ufw allow 8090/tcp`) o comparte internet desde el teléfono:
-muchas wifis públicas o de aula aíslan los dispositivos entre sí. `serve_web.py` reenvía las
-peticiones a la API, así que no hace falta CORS ni indicar `API_URL`.
-
-Limitaciones de la versión web:
-
-- La página se carga desde el ordenador. Si ya está abierta se pueden registrar vueltas sin
-  conexión, pero no se puede volver a abrir en modo avión; para eso hace falta la app instalada.
-- La imagen fija del coche solo aparece si el `.glb` falta, no si el visor falla al cargarlo.
-
-`mobile/web/sqlite3.wasm` es SQLite compilado para el navegador. Lo descarga
-`dart run sqflite_common_ffi_web:setup`; hay que repetirlo si se actualiza ese paquete (el
-otro archivo que crea, `sqflite_sw.js`, no se usa).
+Copia el `.apk` al teléfono, ábrelo y permite instalar apps de orígenes desconocidos. Se
+usa *profile* porque *release* bloquea HTTP sin cifrar. Para sincronizar, el teléfono y el
+ordenador deben estar en la misma wifi; si no conecta, abre el puerto en el cortafuegos
+(`sudo ufw allow 8080/tcp`).
 
 ### Modelo 3D
 
@@ -305,9 +294,6 @@ cd mobile && E2E_API_URL=http://localhost:8080 flutter test test/e2e_offline_syn
 | `flutter analyze` y `flutter test` sin errores | Comprobado |
 | 3 vueltas en modo avión, cerrar, reabrir y verlas | Comprobado con la prueba de extremo a extremo; falta en un teléfono |
 | Al sincronizar quedan `synced` y salen en `GET /leaderboard` | Comprobado con la prueba de extremo a extremo; falta en un teléfono |
-
-La versión web se probó en Chrome con pantalla de móvil: registrar, recargar, sincronizar
-con la API apagada y con la API encendida.
 
 ## API
 

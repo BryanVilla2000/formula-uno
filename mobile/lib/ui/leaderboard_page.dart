@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/catalog.dart';
 import '../logic/leaderboard_controller.dart';
 import 'format.dart';
 
@@ -24,7 +23,7 @@ class LeaderboardPage extends StatelessWidget {
                 initialValue: c.trackId,
                 decoration: const InputDecoration(labelText: 'Circuito'),
                 items: [
-                  for (final t in tracks)
+                  for (final t in c.tracks)
                     DropdownMenuItem(value: t.id, child: Text(t.name)),
                 ],
                 onChanged: (v) => c.selectTrack(v!),
@@ -69,7 +68,7 @@ class LeaderboardPage extends StatelessWidget {
                         for (final r in c.rows)
                           ListTile(
                             leading: CircleAvatar(child: Text('${r.position}')),
-                            title: Text(driverName(r.driverId)),
+                            title: Text(c.driverName(r.driverId)),
                             subtitle: Text(r.provisional
                                 ? '${formatLap(r.bestLapMs)} · provisional (sin sincronizar)'
                                 : formatLap(r.bestLapMs)),
@@ -85,7 +84,7 @@ class LeaderboardPage extends StatelessWidget {
                             leading: Icon(Icons.block,
                                 color: theme.colorScheme.error),
                             title: Text(
-                                '${driverName(lap.driverId)} · ${formatLap(lap.lapMs)}'),
+                                '${c.driverName(lap.driverId)} · ${formatLap(lap.lapMs)}'),
                             subtitle: Text(
                                 'Rechazada por el servidor: ${lap.rejectReason}'),
                           ),

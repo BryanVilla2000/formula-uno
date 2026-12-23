@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/catalog.dart';
 import '../logic/simulation_controller.dart';
 import 'car_viewer.dart';
 import 'format.dart';
@@ -28,7 +27,7 @@ class SimulationPage extends StatelessWidget {
               initialValue: c.driverId,
               decoration: const InputDecoration(labelText: 'Piloto'),
               items: [
-                for (final d in drivers)
+                for (final d in c.drivers)
                   DropdownMenuItem(
                       value: d.id, child: Text('${d.name} · ${d.team}')),
               ],
@@ -39,7 +38,7 @@ class SimulationPage extends StatelessWidget {
               initialValue: c.trackId,
               decoration: const InputDecoration(labelText: 'Circuito'),
               items: [
-                for (final t in tracks)
+                for (final t in c.tracks)
                   DropdownMenuItem(value: t.id, child: Text(t.name)),
               ],
               onChanged: c.running ? null : (v) => c.selectTrack(v!),

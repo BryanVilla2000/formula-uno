@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../data/catalog.dart';
+import '../data/catalog.dart' as catalog;
 import '../data/lap_store.dart';
 import 'leaderboard_merger.dart';
 import 'models.dart';
@@ -14,13 +14,17 @@ class LeaderboardController extends ChangeNotifier {
   final LapStore _store;
   final SyncService _sync;
 
-  String trackId = tracks.first.id;
+  String trackId = catalog.tracks.first.id;
   List<LeaderboardRow> rows = const [];
   List<LocalLap> rejectedLaps = const [];
   int pendingCount = 0;
   DateTime? lastSyncAt;
   bool syncing = false;
   String? message;
+
+  /// La pantalla pide el catálogo aquí: el borde no lee el modelo directamente.
+  List<catalog.Track> get tracks => catalog.tracks;
+  String driverName(String id) => catalog.driverName(id);
 
   Future<void> selectTrack(String id) async {
     trackId = id;
